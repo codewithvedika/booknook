@@ -1,0 +1,234 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >
+  BookNook - one-click version of everything you built by hand in Days 1-3.
+  Creates VPC, subnets, security groups, S3 (private), SNS, IAM role,
+  RDS MySQL (private) and an EC2 web server that pulls the app from GitHub.
+
+Parameters:
+  GitRepoUrl:
+    Type: String
+    Description: Public HTTPS URL of YOUR GitHub repo containing this project (e.g. https://github.com/you/booknook.git)
+  DBPassword:
+    Type: String
+    NoEcho: true
+    MinLength: 8
+    MaxLength: 30
+    AllowedPattern: "[a-zA-Z0-9]*"
+    ConstraintDescription: Letters and digits only, 8-30 characters.
+  AlertEmail:
+    Type: String
+    Description: Email that receives order notifications (you must confirm the SNS email)
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+Resources:
+  # ---------------- Network ----------------
+  VPC:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.0.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{Key: Name, Value: booknook-vpc}]
+
+  IGW:
+    Type: AWS::EC2::InternetGateway
+  IGWAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: {VpcId: !Ref VPC, InternetGatewayId: !Ref IGW}
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: booknook-public-a}]
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      MapPublicIpOnLaunch: true
+      Tags: [{Key: Name, Value: booknook-public-b}]
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.11.0/24
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      Tags: [{Key: Name, Value: booknook-private-a}]
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref VPC
+      CidrBlock: 10.0.12.0/24
+      AvailabilityZone: !Select [1, !GetAZs ""]
+      Tags: [{Key: Name, Value: booknook-private-b}]
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties: {VpcId: !Ref VPC}
+  PublicRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IGWAttach
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref IGW
+  PubAssocA:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRouteTable}
+  PubAssocB:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: {SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRouteTable}
+
+  # ---------------- Security groups ----------------
+  WebSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP from the internet (no SSH - use Session Manager)
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0}
+  DBSG:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: MySQL only from the web server
+      VpcId: !Ref VPC
+      SecurityGroupIngress:
+        - {IpProtocol: tcp, FromPort: 3306, ToPort: 3306, SourceSecurityGroupId: !Ref WebSG}
+
+  # ---------------- Storage + messaging ----------------
+  CoverBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: {SSEAlgorithm: AES256}
+
+  OrderTopic:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: booknook-orders
+  OrderSubscription:
+    Type: AWS::SNS::Subscription
+    Properties:
+      TopicArn: !Ref OrderTopic
+      Protocol: email
+      Endpoint: !Ref AlertEmail
+
+  # ---------------- IAM (least privilege) ----------------
+  WebRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - Effect: Allow
+            Principal: {Service: ec2.amazonaws.com}
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+        - arn:aws:iam::aws:policy/CloudWatchAgentServerPolicy
+      Policies:
+        - PolicyName: booknook-app-access
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Allow
+                Action: [s3:PutObject, s3:GetObject]
+                Resource: !Sub "${CoverBucket.Arn}/*"
+              - Effect: Allow
+                Action: sns:Publish
+                Resource: !Ref OrderTopic
+  WebProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: {Roles: [!Ref WebRole]}
+
+  # ---------------- Database ----------------
+  DBSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Private subnets for BookNook DB
+      SubnetIds: [!Ref PrivateSubnetA, !Ref PrivateSubnetB]
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Delete
+    Properties:
+      DBInstanceClass: db.t3.micro
+      Engine: mysql
+      AllocatedStorage: "20"
+      DBName: booknook
+      MasterUsername: admin
+      MasterUserPassword: !Ref DBPassword
+      DBSubnetGroupName: !Ref DBSubnetGroup
+      VPCSecurityGroups: [!Ref DBSG]
+      PubliclyAccessible: false
+      StorageEncrypted: true
+      BackupRetentionPeriod: 1
+      MultiAZ: false
+
+  # ---------------- Web server ----------------
+  WebServer:
+    Type: AWS::EC2::Instance
+    DependsOn: [Database, PublicRoute]
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: t3.micro
+      SubnetId: !Ref PublicSubnetA
+      SecurityGroupIds: [!Ref WebSG]
+      IamInstanceProfile: !Ref WebProfile
+      Tags: [{Key: Name, Value: booknook-web}]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -x
+          dnf install -y git python3-pip
+          cd /home/ec2-user
+          sudo -u ec2-user git clone ${GitRepoUrl} booknook
+          sudo -u ec2-user python3 -m venv booknook/venv
+          sudo -u ec2-user booknook/venv/bin/pip install -r booknook/app/requirements.txt
+          cat > /etc/booknook.env <<EOF
+          DATABASE_URL=mysql+pymysql://admin:${DBPassword}@${Database.Endpoint.Address}:3306/booknook
+          S3_BUCKET=${CoverBucket}
+          SNS_TOPIC_ARN=${OrderTopic}
+          AWS_REGION=${AWS::Region}
+          SECRET_KEY=${AWS::StackId}
+          EOF
+          chmod 600 /etc/booknook.env
+          cp booknook/infra/booknook.service /etc/systemd/system/booknook.service
+          systemctl daemon-reload
+          systemctl enable --now booknook
+
+  # ---------------- Monitoring ----------------
+  CpuAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: Web server CPU above 70% for 10 minutes
+      Namespace: AWS/EC2
+      MetricName: CPUUtilization
+      Dimensions: [{Name: InstanceId, Value: !Ref WebServer}]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 70
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref OrderTopic]
+
+Outputs:
+  WebsiteURL:
+    Description: Open this in your browser (wait ~5 minutes after the stack finishes)
+    Value: !Sub "http://${WebServer.PublicDnsName}"
+  BucketName:
+    Value: !Ref CoverBucket
+  DBEndpoint:
+    Value: !GetAtt Database.Endpoint.Address

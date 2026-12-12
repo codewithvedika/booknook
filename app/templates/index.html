@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Our books</h1>
+<div class="grid">
+  {% for b in books %}
+  <div class="card">
+    <img src="{{ cover_url(b) }}" alt="Cover of {{ b.title }}">
+    <h3>{{ b.title }}</h3>
+    <p>{{ b.author }}<br><strong>₹{{ '%.2f'|format(b.price) }}</strong> · {{ b.stock }} in stock</p>
+    {% if b.stock > 0 %}
+    <form method="post" action="{{ url_for('order', book_id=b.id) }}">
+      <input name="customer_name" placeholder="Your name" required>
+      <input name="email" type="email" placeholder="Your email" required>
+      <button>Order</button>
+    </form>
+    {% else %}<p><em>Out of stock</em></p>{% endif %}
+  </div>
+  {% else %}<p>No books yet.</p>{% endfor %}
+</div>
+{% endblock %}

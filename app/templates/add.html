@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Add a book</h1>
+<form method="post" enctype="multipart/form-data" class="card" style="max-width:480px">
+  <input name="title" placeholder="Title" required>
+  <input name="author" placeholder="Author" required>
+  <input name="price" type="number" step="0.01" min="0" placeholder="Price (₹)" required>
+  <input name="stock" type="number" min="0" placeholder="Stock" required>
+  <label>Cover image (optional, max 4 MB)</label>
+  <input name="cover" type="file" accept="image/*">
+  <button>Save</button>
+</form>
+{% endblock %}

@@ -1,0 +1,14 @@
+[Unit]
+Description=BookNook web app (gunicorn)
+After=network.target
+
+[Service]
+User=ec2-user
+WorkingDirectory=/home/ec2-user/booknook/app
+EnvironmentFile=/etc/booknook.env
+ExecStart=/home/ec2-user/booknook/venv/bin/gunicorn --workers 2 --bind 0.0.0.0:80 app:app
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+Restart=always
+
+[Install]
+WantedBy=multi-user.target
