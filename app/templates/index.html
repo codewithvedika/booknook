@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% comment %} {% extends "base.html" %}
 {% block content %}
 <h1>Our books</h1>
 <div class="grid">
@@ -17,4 +17,121 @@
   </div>
   {% else %}<p>No books yet.</p>{% endfor %}
 </div>
+{% endblock %} {% endcomment %}
+
+
+{% extends "base.html" %}
+
+{% block extra_css %}
+.hero { background: linear-gradient(135deg, var(--night) 0%, #2a3d63 100%); color: #fff; padding: 56px 0 64px; }
+.hero h1 { font-size: clamp(2rem, 5vw, 3.2rem); max-width: 14ch; }
+.hero p { color: #cdd5e6; font-size: 1.1rem; max-width: 46ch; margin: 14px 0 26px; }
+.search { position: relative; max-width: 460px; }
+.search input { padding: 14px 16px 14px 44px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,.18); background: rgba(255,255,255,.08); color: #fff; }
+.search input::placeholder { color: #b9c3d8; }
+.search span { position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 1.05rem; }
+.bar { display: flex; align-items: baseline; justify-content: space-between; margin: 36px 0 18px; gap: 12px; flex-wrap: wrap; }
+.bar h2 { font-size: 1.6rem; }
+.bar .count { color: var(--muted); font-size: .95rem; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 22px; }
+.book { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+        box-shadow: var(--shadow); display: flex; flex-direction: column; transition: transform .15s; }
+.book:hover { transform: translateY(-3px); }
+.cover { position: relative; aspect-ratio: 3 / 4; background: var(--brand-soft); }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.badge { position: absolute; top: 12px; left: 12px; font-size: .78rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; }
+.badge.in { background: var(--ok-soft); color: var(--ok); }
+.badge.low { background: var(--warn-soft); color: var(--warn); }
+.badge.out { background: var(--err-soft); color: var(--err); }
+.info { padding: 16px 16px 18px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+.info h3 { font-size: 1.15rem; }
+.author { color: var(--muted); font-size: .92rem; }
+.price { font-size: 1.25rem; font-weight: 700; margin: 8px 0 10px; }
+details.order { margin-top: auto; }
+details.order summary { list-style: none; cursor: pointer; text-align: center; background: var(--brand); color: var(--on-brand);
+                        font-weight: 600; padding: 11px; border-radius: 10px; transition: background .15s; }
+details.order summary::-webkit-details-marker { display: none; }
+details.order summary:hover { background: var(--brand-dark); }
+details.order[open] summary { background: transparent; color: var(--brand); border: 1.5px solid var(--brand); }
+details.order form { margin-top: 10px; display: grid; gap: 8px; }
+details.order input { padding: 10px 12px; }
+.soldout { margin-top: auto; text-align: center; color: var(--muted); font-weight: 600; padding: 11px;
+           border: 1.5px dashed var(--line); border-radius: 10px; }
+.empty { text-align: center; padding: 56px 20px; color: var(--muted); background: var(--surface);
+         border: 1.5px dashed var(--line); border-radius: 16px; }
+.empty .big { font-size: 2.4rem; }
+{% endblock %}
+
+{% block hero %}
+<section class="hero">
+  <div class="wrap">
+    <h1>Find your next favourite read</h1>
+    <p>Browse our catalogue, order in seconds and get a confirmation straight away.</p>
+    <div class="search"><span>🔍</span>
+      <input type="search" id="q" placeholder="Search by title or author" autocomplete="off">
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block content %}
+<div class="bar">
+  <h2>All books</h2>
+  <span class="count"><span id="shown">{{ books|length }}</span> of {{ books|length }} shown</span>
+</div>
+
+{% if books %}
+<div class="grid" id="grid">
+  {% for b in books %}
+  <article class="book" data-text="{{ (b.title ~ ' ' ~ b.author)|lower }}">
+    <div class="cover">
+      <img src="{{ cover_url(b) }}" alt="Cover of {{ b.title }}" loading="lazy">
+      {% if b.stock == 0 %}<span class="badge out">Out of stock</span>
+      {% elif b.stock <= 3 %}<span class="badge low">Only {{ b.stock }} left</span>
+      {% else %}<span class="badge in">{{ b.stock }} in stock</span>{% endif %}
+    </div>
+    <div class="info">
+      <h3>{{ b.title }}</h3>
+      <div class="author">by {{ b.author }}</div>
+      <div class="price">₹{{ '%.2f'|format(b.price) }}</div>
+      {% if b.stock > 0 %}
+      <details class="order">
+        <summary>Order this book</summary>
+        <form method="post" action="{{ url_for('order', book_id=b.id) }}">
+          <input type="text" name="customer_name" placeholder="Your name" required>
+          <input type="email" name="email" placeholder="Your email" required>
+          <button class="btn block">Confirm order</button>
+        </form>
+      </details>
+      {% else %}
+      <div class="soldout">Currently unavailable</div>
+      {% endif %}
+    </div>
+  </article>
+  {% endfor %}
+</div>
+<div class="empty" id="none" style="display:none"><div class="big">🔎</div><p>No books match your search.</p></div>
+{% else %}
+<div class="empty">
+  <div class="big">📚</div>
+  <h3>The shelves are empty</h3>
+  <p>Add your first book to get started.</p>
+  <a class="btn" href="{{ url_for('add_book') }}">Add a book</a>
+</div>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+<script>
+  var q = document.getElementById('q'), cards = document.querySelectorAll('.book');
+  var shown = document.getElementById('shown'), none = document.getElementById('none');
+  if (q) q.addEventListener('input', function () {
+    var t = q.value.trim().toLowerCase(), n = 0;
+    cards.forEach(function (c) {
+      var hit = !t || c.dataset.text.indexOf(t) !== -1;
+      c.style.display = hit ? '' : 'none'; if (hit) n++;
+    });
+    shown.textContent = n; if (none) none.style.display = n ? 'none' : '';
+  });
+</script>
 {% endblock %}

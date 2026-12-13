@@ -1,4 +1,4 @@
-<!doctype html>
+{% comment %} <!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -35,5 +35,129 @@
     {% endwith %}
     {% block content %}{% endblock %}
   </main>
+</body>
+</html> {% endcomment %}
+
+
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}BookNook · Online Bookstore{% endblock %}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #0f1726; --surface: #172238; --ink: #eef1f7; --muted: #a3aec4;
+      --line: #2a3957; --brand: #f0865a; --brand-dark: #f89a72; --brand-soft: #2d2a38; --on-brand: #1b1008;
+      --night: #0a101c; --ok: #5fd29a; --ok-soft: #123a2a; --err: #ff8f87; --err-soft: #43212a;
+      --warn: #f2bd55; --warn-soft: #3b3017;
+      --shadow: 0 1px 2px rgba(0,0,0,.35), 0 10px 28px rgba(0,0,0,.4);
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+           background: var(--bg); color: var(--ink); line-height: 1.5; -webkit-font-smoothing: antialiased; }
+    h1, h2, h3 { font-family: 'Fraunces', Georgia, 'Times New Roman', serif; line-height: 1.15; margin: 0; }
+    a { color: inherit; }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+    /* header */
+    .topbar { position: sticky; top: 0; z-index: 20; background: var(--night); color: #fff;
+              border-bottom: 3px solid var(--brand); }
+    .topbar .wrap { display: flex; align-items: center; gap: 8px; height: 64px; }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; margin-right: auto;
+             font-family: 'Fraunces', Georgia, serif; font-weight: 700; font-size: 1.35rem; color: #fff; }
+    .brand .mark { width: 34px; height: 34px; border-radius: 9px; background: var(--brand);
+                   display: grid; place-items: center; font-size: 1.1rem; }
+    .nav a { color: #d6dcea; text-decoration: none; font-weight: 500; font-size: .95rem;
+             padding: 8px 14px; border-radius: 999px; transition: background .15s, color .15s; }
+    .nav a:hover { background: rgba(255,255,255,.1); color: #fff; }
+    .nav a.active { background: var(--brand); color: var(--on-brand); }
+    .nav { display: flex; gap: 4px; }
+
+    /* buttons and inputs */
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 0; cursor: pointer;
+           background: var(--brand); color: var(--on-brand); font: 600 .95rem 'Inter', sans-serif; padding: 11px 18px;
+           border-radius: 10px; text-decoration: none; transition: background .15s, transform .05s; }
+    .btn:hover { background: var(--brand-dark); }
+    .btn:active { transform: translateY(1px); }
+    .btn.ghost { background: transparent; color: var(--brand); border: 1.5px solid var(--brand); }
+    .btn.ghost:hover { background: var(--brand-soft); }
+    .btn.block { width: 100%; }
+    label { display: block; font-weight: 600; font-size: .88rem; margin: 14px 0 6px; }
+    input[type=text], input[type=email], input[type=number], input[type=search], input[type=file] {
+      width: 100%; padding: 11px 13px; font: 400 1rem 'Inter', sans-serif; color: var(--ink);
+      background: var(--bg); border: 1.5px solid var(--line); border-radius: 10px; outline: none;
+      transition: border-color .15s, box-shadow .15s; }
+    input:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-soft); }
+    input::placeholder { color: var(--muted); opacity: .8; }
+    input[type=file]::file-selector-button { background: var(--brand); color: var(--on-brand); border: 0; padding: 8px 14px;
+      border-radius: 8px; margin-right: 12px; cursor: pointer; font-weight: 600; }
+    .hint { color: var(--muted); font-size: .85rem; margin-top: 6px; }
+
+    /* toasts */
+    .toasts { position: fixed; top: 78px; right: 20px; z-index: 50; display: grid; gap: 10px; width: min(380px, calc(100vw - 40px)); }
+    .toast { padding: 13px 16px; border-radius: 12px; font-weight: 500; box-shadow: var(--shadow);
+             border-left: 5px solid; animation: slide .3s ease; }
+    .toast.ok { background: var(--ok-soft); color: var(--ok); border-color: var(--ok); }
+    .toast.error { background: var(--err-soft); color: var(--err); border-color: var(--err); }
+    @keyframes slide { from { transform: translateY(-8px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+    footer { margin-top: 64px; padding: 28px 0 40px; color: var(--muted); font-size: .9rem; text-align: center;
+             border-top: 1px solid var(--line); }
+    footer b { color: var(--ink); }
+
+    @media (max-width: 560px) {
+      .topbar .wrap { height: 58px; }
+      .brand { font-size: 1.15rem; }
+      .nav a { padding: 7px 10px; font-size: .88rem; }
+    }
+    {% block extra_css %}{% endblock %}
+  </style>
+</head>
+<body>
+  {% set ep = request.endpoint %}
+  <header class="topbar">
+    <div class="wrap">
+      <a class="brand" href="{{ url_for('index') }}"><span class="mark">📚</span> BookNook</a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}" class="{{ 'active' if ep == 'index' }}">Shop</a>
+        <a href="{{ url_for('add_book') }}" class="{{ 'active' if ep == 'add_book' }}">Add book</a>
+        <a href="{{ url_for('orders') }}" class="{{ 'active' if ep == 'orders' }}">Orders</a>
+      </nav>
+    </div>
+  </header>
+
+  {% with msgs = get_flashed_messages(with_categories=true) %}
+  {% if msgs %}
+  <div class="toasts" id="toasts">
+    {% for cat, m in msgs %}<div class="toast {{ cat }}">{{ m }}</div>{% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  {% block hero %}{% endblock %}
+  <main class="wrap">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <b>BookNook</b> · Hosted on AWS with EC2, RDS, S3 and SNS ·
+      <a href="{{ url_for('api_books') }}">API</a> · <a href="{{ url_for('health') }}">Health</a>
+    </div>
+  </footer>
+
+  <script>
+    setTimeout(function () {
+      var t = document.getElementById('toasts');
+      if (t) { t.style.transition = 'opacity .4s'; t.style.opacity = '0'; setTimeout(function () { t.remove(); }, 450); }
+    }, 5500);
+  </script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

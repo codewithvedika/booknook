@@ -42,9 +42,9 @@ def create_app(config=None):
     # ---------- helpers ----------
     def aws_client(name):
         import boto3  # imported lazily so local mode needs no AWS
-        return boto3.client(name, region_name=app.config["AWS_REGION"])
+        return boto3.client("s3", region_name=os.environ.get("S3_REGION", os.environ["AWS_REGION"]))
 
-    def cover_url(book):
+    def cover_url(book):    
         if not book.cover_key:
             return url_for("static", filename="placeholder.svg")
         if app.config["S3_BUCKET"]:

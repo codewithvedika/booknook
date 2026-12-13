@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% comment %} {% extends "base.html" %}
 {% block content %}
 <h1>Orders</h1>
 <table>
@@ -7,4 +7,63 @@
   <tr><td>{{ o.id }}</td><td>{{ b.title }}</td><td>{{ o.customer_name }}</td><td>{{ o.email }}</td><td>{{ o.created_at }}</td></tr>
   {% else %}<tr><td colspan="5">No orders yet.</td></tr>{% endfor %}
 </table>
+{% endblock %} {% endcomment %}
+
+{% extends "base.html" %}
+{% block title %}Orders · BookNook{% endblock %}
+
+{% block extra_css %}
+.page-head { margin: 36px 0 22px; display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; }
+.page-head h1 { font-size: 2rem; }
+.page-head p { color: var(--muted); margin: 6px 0 0; }
+.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px 20px; text-align: center; box-shadow: var(--shadow); }
+.stat b { display: block; font-family: 'Fraunces', Georgia, serif; font-size: 1.8rem; color: var(--brand); line-height: 1.1; }
+.stat span { color: var(--muted); font-size: .85rem; }
+.tablecard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; overflow: hidden; box-shadow: var(--shadow); }
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 560px; }
+th { text-align: left; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted);
+     background: var(--bg); padding: 12px 18px; border-bottom: 1px solid var(--line); }
+td { padding: 14px 18px; border-bottom: 1px solid var(--line); }
+tr:last-child td { border-bottom: 0; }
+tr:hover td { background: var(--bg); }
+.id { font-weight: 700; color: var(--brand); }
+.muted { color: var(--muted); font-size: .9rem; }
+.empty { text-align: center; padding: 56px 20px; color: var(--muted); }
+.empty .big { font-size: 2.4rem; }
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Orders</h1>
+    <p>Every order placed in the shop, newest first.</p>
+  </div>
+  <div class="stat"><b>{{ rows|length }}</b><span>total orders</span></div>
+</div>
+
+<div class="tablecard">
+  {% if rows %}
+  <div class="scroll">
+    <table>
+      <tr><th>#</th><th>Book</th><th>Customer</th><th>Email</th><th>Placed</th></tr>
+      {% for o, b in rows %}
+      <tr>
+        <td class="id">{{ o.id }}</td>
+        <td>{{ b.title }}<div class="muted">{{ b.author }}</div></td>
+        <td>{{ o.customer_name }}</td>
+        <td class="muted">{{ o.email }}</td>
+        <td class="muted">{{ o.created_at }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+  </div>
+  {% else %}
+  <div class="empty">
+    <div class="big">🧾</div>
+    <p>No orders yet.</p>
+    <a class="btn" href="{{ url_for('index') }}">Browse books</a>
+  </div>
+  {% endif %}
+</div>
 {% endblock %}

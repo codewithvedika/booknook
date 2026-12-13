@@ -1,4 +1,4 @@
-{% extends "base.html" %}
+{% comment %} {% extends "base.html" %}
 {% block content %}
 <h1>Add a book</h1>
 <form method="post" enctype="multipart/form-data" class="card" style="max-width:480px">
@@ -10,4 +10,81 @@
   <input name="cover" type="file" accept="image/*">
   <button>Save</button>
 </form>
+{% endblock %} {% endcomment %}
+
+
+{% extends "base.html" %}
+{% block title %}Add a book · BookNook{% endblock %}
+
+{% block extra_css %}
+.page-head { margin: 36px 0 22px; }
+.page-head h1 { font-size: 2rem; }
+.page-head p { color: var(--muted); margin: 6px 0 0; }
+.cols { display: grid; grid-template-columns: 1fr 320px; gap: 24px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 24px; box-shadow: var(--shadow); }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.preview { text-align: center; position: sticky; top: 88px; }
+.preview .frame { aspect-ratio: 3 / 4; background: var(--brand-soft); border-radius: 12px; overflow: hidden;
+                  display: grid; place-items: center; color: var(--muted); border: 1.5px dashed var(--line); }
+.preview img { width: 100%; height: 100%; object-fit: cover; display: none; }
+.preview h3 { margin: 14px 0 2px; font-size: 1.1rem; }
+.preview .a { color: var(--muted); font-size: .9rem; }
+.form-actions { display: flex; gap: 10px; margin-top: 22px; }
+@media (max-width: 800px) { .cols { grid-template-columns: 1fr; } .preview { position: static; } .two { grid-template-columns: 1fr; } }
+{% endblock %}
+
+{% block content %}
+<div class="page-head">
+  <h1>Add a book</h1>
+  <p>New books appear in the shop straight away. Cover images are stored in Amazon S3.</p>
+</div>
+
+<div class="cols">
+  <form method="post" enctype="multipart/form-data" class="card">
+    <label for="title">Title</label>
+    <input type="text" id="title" name="title" placeholder="e.g. The Alchemist" required>
+
+    <label for="author">Author</label>
+    <input type="text" id="author" name="author" placeholder="e.g. Paulo Coelho" required>
+
+    <div class="two">
+      <div><label for="price">Price (₹)</label>
+        <input type="number" id="price" name="price" step="0.01" min="0" placeholder="299" required></div>
+      <div><label for="stock">Stock</label>
+        <input type="number" id="stock" name="stock" min="0" placeholder="10" required></div>
+    </div>
+
+    <label for="cover">Cover image (optional)</label>
+    <input type="file" id="cover" name="cover" accept="image/png,image/jpeg,image/gif,image/webp">
+    <div class="hint">PNG, JPG, GIF or WebP, up to 4 MB.</div>
+
+    <div class="form-actions">
+      <button class="btn">Save book</button>
+      <a class="btn ghost" href="{{ url_for('index') }}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="card preview">
+    <div class="frame"><span id="ph">Cover preview</span><img id="pimg" alt="Cover preview"></div>
+    <h3 id="pt">Book title</h3>
+    <div class="a" id="pa">Author</div>
+  </aside>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  function bind(id, target, fallback) {
+    document.getElementById(id).addEventListener('input', function (e) {
+      document.getElementById(target).textContent = e.target.value || fallback;
+    });
+  }
+  bind('title', 'pt', 'Book title'); bind('author', 'pa', 'Author');
+  document.getElementById('cover').addEventListener('change', function (e) {
+    var f = e.target.files[0], img = document.getElementById('pimg'), ph = document.getElementById('ph');
+    if (f && f.type.indexOf('image/') === 0) {
+      img.src = URL.createObjectURL(f); img.style.display = 'block'; ph.style.display = 'none';
+    } else { img.style.display = 'none'; ph.style.display = ''; }
+  });
+</script>
 {% endblock %}
