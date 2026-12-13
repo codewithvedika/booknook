@@ -1,4 +1,4 @@
-{% comment %} {% extends "base.html" %}
+{#{% comment %} {% extends "base.html" %}
 {% block content %}
 <h1>Orders</h1>
 <table>
@@ -7,7 +7,7 @@
   <tr><td>{{ o.id }}</td><td>{{ b.title }}</td><td>{{ o.customer_name }}</td><td>{{ o.email }}</td><td>{{ o.created_at }}</td></tr>
   {% else %}<tr><td colspan="5">No orders yet.</td></tr>{% endfor %}
 </table>
-{% endblock %} {% endcomment %}
+{% endblock %} {% endcomment %}#}
 
 {% extends "base.html" %}
 {% block title %}Orders · BookNook{% endblock %}
